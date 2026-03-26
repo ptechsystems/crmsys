@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<title>CRM Saúde Pro</title>
+<style>
+:root {
+  --primary: #0A3D6B;
+  --primary-mid: #1260A8;
+  --primary-light: #1E7FCB;
+  --accent: #00C2A8;
+  --accent2: #FF6B35;
+  --success: #059669;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --info: #2563EB;
+  --purple: #7C3AED;
+  --bg: #EEF3F8;
+  --sidebar-bg: #0A3D6B;
+  --white: #fff;
+  --text: #0F172A;
+  --text2: #334155;
+  --muted: #64748B;
+  --faint: #94A3B8;
+  --border: #CBD5E1;
+  --border-light: #E2E8F0;
+  --card-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+  --sidebar-w: 240px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ─── LOGIN SCREEN ─── */
+#login-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; position: fixed; inset: 0; z-index: 9999;
+  background: linear-gradient(135deg, #0A3D6B 0%, #1260A8 50%, #00C2A8 100%);
+}
+.login-card {
+  background: #fff; border-radius: 24px; padding: 40px 44px;
+  width: 420px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo .logo-ico { font-size: 48px; display: block; margin-bottom: 10px; }
+.login-logo h1 { font-size: 22px; font-weight: 800; color: var(--primary); }
+.login-logo p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+.login-field input {
+  width: 100%; padding: 12px 14px; border: 2px solid var(--border);
+  border-radius: 12px; font-size: 14px; font-family: inherit;
+  outline: none; transition: border-color .15s; background: var(--bg);
+}
+.login-field input:focus { border-color: var(--primary-light); background: #fff; }
+.login-btn {
+  width: 100%; padding: 13px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: #fff; border: none; font-size: 15px; font-weight: 700;
+  cursor: pointer; font-family: inherit; margin-top: 8px; transition: opacity .15s;
+}
+.login-btn:hover { opacity: .9; }
+.login-err { background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--danger); font-weight: 600; margin-top: 12px; display: none; }
+.login-err.show { display: block; }
+.login-footer { text-align: center; margin-top: 20px; font-size: 11px; color: var(--faint); }
+
+/* ─── APP (hidden until login) ─── */
+#app { display: none; }
+#app.show { display: block; }
+
+/* ─── LAYOUT ─── */
+#shell { display: flex; min-height: 100vh; }
+#sidebar { width: var(--sidebar-w); background: var(--sidebar-bg); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform .25s; overflow-y: auto; }
+#main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.page { display: none; flex: 1; }
+.page.active { display: flex; flex-direction: column; }
+
+/* ─── SIDEBAR ─── */
+.sb-logo { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.sb-logo h2 { color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+.sb-logo span { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 500; }
+.sb-user { padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sb-user-name { font-size: 13px; font-weight: 700; color: #fff; }
+.sb-user-role { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+.sb-nav { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; }
+.sb-section { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 0.8px; padding: 12px 12px 4px; }
+.snav { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: rgba(255,255,255,0.55); font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-family: inherit; transition: all .15s; }
+.snav:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); }
+.snav.on { background: rgba(255,255,255,0.15); color: #fff; }
+.snav .ico { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
+.snav.admin-only { display: none; }
+.sb-footer { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+.sb-logout { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(220,38,38,0.15); border: 1px solid rgba(220,38,38,0.3); color: #FCA5A5; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; width: 100%; transition: all .15s; }
+.sb-logout:hover { background: rgba(220,38,38,0.25); }
+.sb-badge { background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 7px; font-size: 10px; font-weight: 700; margin-left: auto; }
+.sb-badge.orange { background: var(--accent2); }
+
+/* ─── TOPBAR ─── */
+.topbar { background: var(--white); border-bottom: 1px solid var(--border-light); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.topbar-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.topbar-sub { font-size: 12px; color: var(--muted); }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.tdate { font-size: 12px; color: var(--muted); background: var(--bg); padding: 5px 12px; border-radius: 8px; font-family: 'DM Mono', monospace; }
+
+/* ─── PAGE BODY ─── */
+.pbody { padding: 28px 32px; flex: 1; max-width: 1300px; width: 100%; }
+
+/* ─── STATS ─── */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.scard { background: var(--white); border-radius: 16px; padding: 20px 22px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+.scard::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.scard.c-blue::before { background: var(--primary-light); }
+.scard.c-green::before { background: var(--success); }
+.scard.c-yellow::before { background: var(--warning); }
+.scard.c-info::before { background: var(--info); }
+.scard.c-purple::before { background: var(--purple); }
+.scard-head { display: flex; justify-content: space-between; align-items: center; }
+.scard-ico { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.scard.c-blue .scard-ico { background: #EFF6FF; }
+.scard.c-green .scard-ico { background: #ECFDF5; }
+.scard.c-yellow .scard-ico { background: #FFFBEB; }
+.scard.c-info .scard-ico { background: #EFF6FF; }
+.scard.c-purple .scard-ico { background: #F5F3FF; }
+.scard-num { font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+.scard.c-blue .scard-num { color: var(--primary-light); }
+.scard.c-green .scard-num { color: var(--success); }
+.scard.c-yellow .scard-num { color: var(--warning); }
+.scard.c-info .scard-num { color: var(--info); }
+.scard.c-purple .scard-num { color: var(--purple); }
+.scard-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+.scard-trend { font-size: 11px; color: var(--faint); }
+
+/* ─── SECTION HEADER ─── */
+.sec-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.sec-hdr h3 { font-size: 15px; font-weight: 700; color: var(--text); }
+.sec-hdr span { font-size: 12px; color: var(--muted); }
+
+/* ─── ALERT BANNER ─── */
+.alert-banner { background: linear-gradient(135deg, #FFF7ED, #FFEDD5); border: 1.5px solid #FDBA74; border-radius: 14px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+.alert-banner .aic { font-size: 22px; }
+.alert-banner strong { font-size: 14px; color: #9A3412; font-weight: 700; }
+.alert-banner .alist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.alert-pill { background: #fff; border: 1px solid #FCA5A5; color: #C2410C; font-size: 12px; font-weight: 600; padding: 3px 12px; border-radius: 99px; cursor: pointer; transition: background .15s; }
+.alert-pill:hover { background: #FEE2E2; }
+
+/* ─── WEEK STRIP ─── */
+.week-strip { display: flex; gap: 8px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px; }
+.week-strip::-webkit-scrollbar { display: none; }
+.wday { flex: 1; min-width: 90px; background: var(--white); border-radius: 14px; padding: 12px 10px; text-align: center; box-shadow: var(--card-shadow); cursor: pointer; transition: all .15s; border: 2px solid transparent; }
+.wday:hover { border-color: var(--primary-light); }
+.wday.hoje { border-color: var(--primary); background: #EFF6FF; }
+.wday-nome { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.wday-num { font-size: 22px; font-weight: 800; color: var(--text); margin: 4px 0; }
+.wday-cnt { font-size: 11px; font-weight: 700; }
+.wday.hoje .wday-nome, .wday.hoje .wday-num { color: var(--primary); }
+
+/* ─── WEEK FILTER BAR ─── */
+.week-filter-bar { background: var(--white); border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; box-shadow: var(--card-shadow); }
+.wfb-title { font-size: 11px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+.wfb-days { display: flex; gap: 8px; flex-wrap: wrap; }
+.wday-btn { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--border); background: var(--white); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .15s; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wday-btn:hover { border-color: var(--primary-light); color: var(--primary); background: #F0F7FF; }
+.wday-btn.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.wday-btn.hoje-btn { border-color: var(--accent); }
+.wday-btn .wdb-cnt { font-size: 10px; font-weight: 600; opacity: 0.75; }
+
+/* ─── EXPORT BAR ─── */
+.export-bar { background: var(--white); border-radius: 14px; padding: 14px 20px; margin-bottom: 16px; box-shadow: var(--card-shadow); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.export-info strong { font-size: 14px; font-weight: 700; color: var(--text); }
+.export-info span { font-size: 12px; color: var(--muted); margin-top: 2px; display: block; }
+.export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-excel { padding: 9px 18px; border-radius: 10px; background: linear-gradient(135deg, #1D6F42, #217346); color: #fff; border: none; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 7px; transition: opacity .15s; }
+.btn-excel:hover { opacity: .88; }
+.btn-excel-outline { padding: 9px 18px; border-radius: 10px; background: var(--white); color: #1D6F42; border: 2px solid #1D6F42; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; gap: 7px; transition: all .15s; }
+.btn-excel-outline:hover { background: #F0FDF4; }
+
+/* ─── TABLE ─── */
+.tbl-wrap { background: var(--white); border-radius: 16px; box-shadow: var(--card-shadow); overflow: hidden; }
+.tbl-toolbar { padding: 14px 20px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tbl-search { flex: 1; min-width: 200px; position: relative; }
+.tbl-search input { width: 100%; padding: 9px 12px 9px 36px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; font-family: inherit; outline: none; background: var(--bg); transition: border-color .15s; }
+.tbl-search input:focus { border-color: var(--primary-light); background: #fff; }
+.tbl-search::before { content: '🔍'; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 13px; pointer-events: none; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.fbtn { padding: 7px 13px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--white); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; white-space: nowrap; }
+.fbtn:hover { border-color: var(--primary-light); color: var(--primary); }
+.fbtn.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-new { padding: 8px 16px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: #fff; border: none; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.btn-new:hover { opacity: .9; }
+.tag-dia { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #EFF6FF; color: var(--primary); }
+.tag-turno { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+.tag-turno.manha { background: #FFFBEB; color: #92400E; }
+.tag-turno.tarde { background: #FFF7ED; color: #9A3412; }
+.tag-turno.noite { background: #EDE9FE; color: #5B21B6; }
+
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--bg); }
+th { padding: 11px 14px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; text-align: left; white-space: nowrap; }
+tbody tr { border-top: 1px solid var(--border-light); cursor: pointer; transition: background .1s; }
+tbody tr:hover { background: #F8FAFF; }
+td { padding: 12px 14px; font-size: 13px; color: var(--text2); vertical-align: middle; }
+.td-nome { font-weight: 700; color: var(--text); font-size: 14px; }
+.td-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.td-date { font-family: 'DM Mono', monospace; font-size: 12px; }
+.td-actions { display: flex; gap: 6px; }
+.act-btn { padding: 5px 11px; border-radius: 7px; border: 1.5px solid var(--border); background: var(--white); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; color: var(--text2); white-space: nowrap; }
+.act-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+.act-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.7; }
+.tbl-footer { padding: 12px 20px; border-top: 1px solid var(--border-light); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+/* ─── PANEL ─── */
+#panel-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 300; backdrop-filter: blur(2px); }
+#panel-overlay.open { display: block; }
+#panel { position: fixed; top: 0; right: 0; width: 500px; max-width: 95vw; height: 100vh; background: var(--white); box-shadow: -4px 0 40px rgba(0,0,0,0.15); z-index: 400; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .28s cubic-bezier(.4,0,.2,1); }
+#panel.open { transform: translateX(0); }
+.panel-head { padding: 20px 24px 18px; border-bottom: 1px solid var(--border-light); display: flex; align-items: flex-start; justify-content: space-between; }
+.panel-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.panel-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.panel-close { background: var(--bg); border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; color: var(--muted); transition: all .15s; }
+.panel-close:hover { background: var(--border); color: var(--text); }
+.panel-body { flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.panel-foot { padding: 16px 24px; border-top: 1px solid var(--border-light); display: flex; gap: 10px; }
+
+/* ─── FORM ─── */
+.fgrp { display: flex; flex-direction: column; gap: 5px; }
+.flbl { font-size: 12px; font-weight: 600; color: var(--text2); }
+.finp, .fsel, .ftxt { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; background: var(--bg); font-family: inherit; transition: border-color .15s, background .15s; color: var(--text); }
+.finp:focus, .fsel:focus, .ftxt:focus { border-color: var(--primary-light); background: #fff; }
+.ftxt { min-height: 90px; resize: vertical; }
+.frow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.frow3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.fsep { font-size: 11px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; padding-bottom: 6px; border-bottom: 1px solid var(--border-light); }
+.pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill-opt { padding: 7px 14px; border-radius: 8px; border: 2px solid var(--border); background: var(--white); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; }
+.pill-opt:hover { border-color: var(--primary-light); color: var(--primary); }
+.pill-opt.sel { border-color: var(--primary); background: #EFF6FF; color: var(--primary); }
+.pill-opt.manha.sel { border-color: #D97706; background: #FFFBEB; color: #92400E; }
+.pill-opt.tarde.sel { border-color: #EA580C; background: #FFF7ED; color: #9A3412; }
+.pill-opt.noite.sel { border-color: #7C3AED; background: #EDE9FE; color: #5B21B6; }
+
+/* ─── DETALHE ─── */
+.det-hero { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); border-radius: 14px; padding: 20px; color: #fff; }
+.det-hero h2 { font-size: 20px; font-weight: 800; }
+.det-hero p { font-size: 13px; opacity: 0.75; margin-top: 3px; }
+.det-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.2); color: #fff; }
+.det-agenda-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 14px; border-radius: 20px; background: rgba(255,255,255,0.15); color: #fff; font-size: 13px; font-weight: 700; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.info-box { background: var(--bg); border-radius: 12px; padding: 13px 15px; }
+.info-key { font-size: 11px; color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+.info-val { font-size: 14px; font-weight: 600; color: var(--text); margin-top: 3px; }
+.info-val.mono { font-family: 'DM Mono', monospace; font-size: 13px; }
+.obs-box { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 15px; }
+.obs-ttl { font-size: 11px; font-weight: 700; color: #92400E; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.obs-txt { font-size: 14px; color: #78350F; line-height: 1.65; }
+
+/* ─── BUTTONS ─── */
+.btn-p { flex: 1; padding: 11px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s; }
+.btn-p:hover { opacity: .9; }
+.btn-o { flex: 1; padding: 11px; background: var(--white); color: var(--primary); border: 1.5px solid var(--primary); border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .15s; }
+.btn-o:hover { background: #EFF6FF; }
+.btn-d { color: var(--danger) !important; border-color: var(--danger) !important; }
+.btn-d:hover { background: #FEF2F2 !important; }
+.btn-purple { flex: 1; padding: 11px; background: linear-gradient(135deg, #6D28D9, #7C3AED); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s; }
+.btn-purple:hover { opacity: .9; }
+
+/* ─── EMPTY ─── */
+.empty-row td { text-align: center; padding: 60px 0; color: var(--faint); }
+.empty-ico { font-size: 36px; display: block; margin-bottom: 10px; }
+
+/* ─── HOME CARDS ─── */
+.home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+.home-card { background: var(--white); border-radius: 16px; padding: 22px; box-shadow: var(--card-shadow); }
+.home-card h4 { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+.rec-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-light); cursor: pointer; transition: all .15s; }
+.rec-item:last-child { border-bottom: none; }
+.rec-item:hover { padding-left: 4px; }
+.rec-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.rec-sub { font-size: 11px; color: var(--muted); }
+
+/* ─── REATIVAÇÃO MODULE ─── */
+.reat-kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.reat-col { background: var(--bg); border-radius: 16px; padding: 16px; min-height: 200px; }
+.reat-col-hdr { font-size: 13px; font-weight: 700; color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.reat-col-cnt { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.reat-card { background: var(--white); border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: var(--card-shadow); cursor: pointer; border-left: 4px solid var(--border); transition: transform .12s; }
+.reat-card:hover { transform: translateY(-2px); }
+.reat-card-nome { font-size: 14px; font-weight: 700; color: var(--text); }
+.reat-card-cond { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.reat-card-canal { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.canal-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.canal-tag.wpp { background: #DCFCE7; color: #166534; }
+.canal-tag.email { background: #EFF6FF; color: #1D4ED8; }
+.canal-tag.tel { background: #FEF3C7; color: #92400E; }
+.cond-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 6px; }
+.cond-pso { background: #FDF4FF; color: #7E22CE; }
+.cond-vit { background: #FFF7ED; color: #9A3412; }
+.cond-der { background: #ECFDF5; color: #065F46; }
+.cond-ace { background: #EFF6FF; color: #1E40AF; }
+.cond-out { background: var(--bg); color: var(--muted); }
+.reat-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+.reat-stat-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+
+/* ─── ADMIN PAINEL ─── */
+.op-card { background: var(--white); border-radius: 14px; padding: 18px 20px; box-shadow: var(--card-shadow); display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.op-avatar { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.op-info { flex: 1; }
+.op-nome { font-size: 15px; font-weight: 700; color: var(--text); }
+.op-user { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.op-role-badge { padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.op-role-badge.admin { background: #FEF3C7; color: #92400E; }
+.op-role-badge.supervisor { background: #F0FDF4; color: #166534; }
+.op-role-badge.operador { background: #EFF6FF; color: #1D4ED8; }
+
+/* ─── ORIENTAÇÕES ─── */
+.orient-banner { background: linear-gradient(135deg, #F0FDF4, #DCFCE7); border: 1.5px solid #86EFAC; border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; }
+.orient-banner-hdr { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.orient-banner-hdr strong { font-size: 14px; font-weight: 800; color: #14532D; }
+.orient-banner-hdr span { font-size: 11px; color: #166534; font-weight: 600; background: #BBF7D0; padding: 2px 8px; border-radius: 99px; }
+.orient-txt { font-size: 14px; color: #15803D; line-height: 1.7; white-space: pre-wrap; }
+.orient-card { background: var(--white); border-radius: 12px; padding: 16px; margin-bottom: 12px; border-left: 4px solid #22C55E; box-shadow: var(--card-shadow); }
+.orient-card-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.orient-card-user { font-size: 12px; font-weight: 700; color: #166534; }
+.orient-card-date { font-size: 11px; color: var(--faint); font-family: 'DM Mono', monospace; }
+.orient-card-txt { font-size: 14px; color: var(--text2); line-height: 1.65; white-space: pre-wrap; }
+.btn-green { flex:1; padding: 11px; border-radius: 10px; background: linear-gradient(135deg, #166534, #16A34A); color: #fff; border: none; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: opacity .15s; }
+.btn-green:hover { opacity: .88; }
+.op-actions { display: flex; gap: 6px; }
+.admin-form-card { background: var(--white); border-radius: 16px; padding: 24px; box-shadow: var(--card-shadow); margin-bottom: 24px; }
+.admin-form-card h3 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 18px; }
+
+/* ─── MOBILE MENU ─── */
+.mob-menu-btn { display: none; background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; padding: 4px 8px; }
+.sb-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 190; }
+
+@media (max-width: 900px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.mob-open { transform: translateX(0); }
+  .sb-overlay.open { display: block; }
+  #main { margin-left: 0; }
+  .stat-row { grid-template-columns: 1fr 1fr; }
+  .pbody { padding: 20px 16px; }
+  .topbar { padding: 0 16px; }
+  .mob-menu-btn { display: block; }
+  .home-grid { grid-template-columns: 1fr; }
+  #panel { width: 100%; }
+  .info-grid { grid-template-columns: 1fr; }
+  table thead .hide-mob { display: none; }
+  table tbody .hide-mob { display: none; }
+  .frow3 { grid-template-columns: 1fr 1fr; }
+  .tdate { display: none; }
+  .reat-kanban { grid-template-columns: 1fr 1fr; }
+  .reat-stat-row { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 500px) {
+  .stat-row { grid-template-columns: 1fr 1fr; }
+  .frow2, .frow3 { grid-template-columns: 1fr; }
+  .reat-kanban { grid-template-columns: 1fr; }
+  .reat-stat-row { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ LOGIN ═══════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-ico">🏥</span>
+      <h1>CRM Saúde Pro</h1>
+      <p>Consultoria Comercial · Acesso Seguro</p>
+    </div>
+    <div class="login-field">
+      <label>Usuário</label>
+      <input type="text" id="l-user" placeholder="seu.usuario" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('l-pass').focus()">
+    </div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')fazerLogin()">
+    </div>
+    <button class="login-btn" onclick="fazerLogin()">Entrar</button>
+    <div class="login-err" id="login-err">Usuário ou senha incorretos.</div>
+    <div class="login-footer">v3.0 · CRM Saúde Pro &nbsp;·&nbsp; Admin: admin / admin123</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ APP ═══════════════════════════════════ -->
+<div id="app">
+<div id="shell">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sb-logo">
+      <h2>🏥 CRM Saúde</h2>
+      <span>Consultoria Comercial</span>
+    </div>
+    <div class="sb-user">
+      <div class="sb-user-name" id="sb-uname">—</div>
+      <div class="sb-user-role" id="sb-urole">—</div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-section">Principal</div>
+      <button class="snav on" onclick="go('home',this)"><span class="ico">🏠</span>Dashboard</button>
+      <button class="snav" onclick="go('lista',this)"><span class="ico">📋</span>Visitas Médicas <span class="sb-badge" id="sb-count">0</span></button>
+      <button class="snav" onclick="go('agenda',this)"><span class="ico">📆</span>Agenda Semanal</button>
+      <div class="sb-section">CRM</div>
+      <button class="snav" onclick="go('reativacao',this)"><span class="ico">🔁</span>Reativação de Pcts <span class="sb-badge orange" id="sb-reat-count">0</span></button>
+      <div class="sb-section admin-only" id="sb-admin-section">Administração</div>
+      <button class="snav admin-only" id="sb-op-btn" onclick="go('operadores',this)"><span class="ico">👥</span>Operadores</button>
+      <div class="sb-section" id="sb-superv-section" style="display:none">Supervisão</div>
+      <button class="snav superv-only" id="sb-superv-btn" onclick="go('operadores',this)" style="display:none"><span class="ico">👥</span>Minha Equipe</button>
+      <button class="snav" id="sb-orient-btn" onclick="go('orientacoes',this)" style="display:none"><span class="ico">📋</span>Orientações <span class="sb-badge" style="background:#22C55E" id="sb-orient-count">0</span></button>
+    </div>
+    <div class="sb-footer">
+      <button class="sb-logout" onclick="fazerLogout()">🚪 Sair</button>
+    </div>
+  </div>
+  <div class="sb-overlay" id="sb-overlay" onclick="closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- ══════ HOME ══════ -->
+    <div id="pg-home" class="page active">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div><div class="topbar-title">Dashboard</div><div class="topbar-sub">Visão geral das suas visitas</div></div>
+        </div>
+        <div class="topbar-right">
+          <span class="tdate" id="top-date">—</span>
+          <button class="btn-new" onclick="abrirForm(null)">＋ Nova Visita</button>
+        </div>
+      </div>
+      <div class="pbody">
+        <div id="h-alert"></div>
+        <div class="stat-row">
+          <div class="scard c-blue"><div class="scard-head"><div class="scard-ico">📊</div><span class="scard-trend">total</span></div><div class="scard-num" id="s-total">0</div><div class="scard-lbl">Total de Visitas</div></div>
+          <div class="scard c-green"><div class="scard-head"><div class="scard-ico">✅</div><span class="scard-trend">realizados</span></div><div class="scard-num" id="s-real">0</div><div class="scard-lbl">Realizados</div></div>
+          <div class="scard c-yellow"><div class="scard-head"><div class="scard-ico">🔄</div><span class="scard-trend">retorno</span></div><div class="scard-num" id="s-ret">0</div><div class="scard-lbl">Aguardando Retorno</div></div>
+          <div class="scard c-purple"><div class="scard-head"><div class="scard-ico">🔁</div><span class="scard-trend">reativação</span></div><div class="scard-num" id="s-reat">0</div><div class="scard-lbl">Pcts em Reativação</div></div>
+        </div>
+        <div class="sec-hdr"><h3>📅 Visitas por Dia da Semana</h3><span>clique para filtrar</span></div>
+        <div class="week-strip" id="week-strip"></div>
+        <div class="home-grid">
+          <div class="home-card"><h4>Visitas Recentes</h4><div id="rec-list"><div style="color:var(--faint);font-size:13px">Nenhuma visita ainda</div></div></div>
+          <div class="home-card"><h4>Retornos Próximos</h4><div id="prox-list"><div style="color:var(--faint);font-size:13px">Nenhum retorno agendado</div></div></div>
+        </div>
+        <div class="sec-hdr"><h3>Distribuição por Status</h3></div>
+        <div style="background:var(--white);border-radius:16px;padding:20px 22px;box-shadow:var(--card-shadow)"><div id="status-bars"></div></div>
+      </div>
+    </div>
+
+    <!-- ══════ LISTA ══════ -->
+    <div id="pg-lista" class="page">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div><div class="topbar-title">Minhas Visitas</div><div class="topbar-sub" id="lista-sub">0 registros</div></div>
+        </div>
+        <div class="topbar-right">
+          <span class="tdate" id="top-date2">—</span>
+          <button class="btn-new" onclick="abrirForm(null)">＋ Nova Visita</button>
+        </div>
+      </div>
+      <div class="pbody">
+        <div class="week-filter-bar">
+          <div class="wfb-title">🗓 Filtrar por dia da semana</div>
+          <div class="wfb-days" id="wfb-days"></div>
+        </div>
+        <div class="export-bar">
+          <div class="export-info"><strong>📤 Exportar para Excel</strong><span id="export-desc">Exporta os registros filtrados</span></div>
+          <div class="export-btns">
+            <button class="btn-excel-outline" onclick="exportarExcel(false)"><span>📋</span> Filtrados</button>
+            <button class="btn-excel" onclick="exportarExcel(true)"><span>📗</span> Exportar Tudo</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <div class="tbl-toolbar">
+            <div class="tbl-search"><input id="busca-input" placeholder="Buscar nome, especialidade, telefone..." oninput="renderLista()"></div>
+            <div class="filters">
+              <button class="fbtn on" onclick="setFiltroStatus('todos',this)">Todos</button>
+              <button class="fbtn" onclick="setFiltroStatus('agendado',this)">📅 Agendado</button>
+              <button class="fbtn" onclick="setFiltroStatus('realizado',this)">✅ Realizado</button>
+              <button class="fbtn" onclick="setFiltroStatus('retorno',this)">🔄 Retorno</button>
+              <button class="fbtn" onclick="setFiltroStatus('sem_interesse',this)">❌ Sem Interesse</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr>
+                <th>Nome / Local</th><th>Especialidade</th>
+                <th class="hide-mob">Dia · Turno · Horário</th>
+                <th class="hide-mob">Contato</th><th>Status</th>
+                <th class="hide-mob">Data Visita</th><th class="hide-mob">Próx. Retorno</th><th>Ações</th>
+              </tr></thead>
+              <tbody id="lista-body"></tbody>
+            </table>
+          </div>
+          <div class="tbl-footer"><span id="lista-count">—</span><span style="color:var(--faint);font-size:11px">Clique para ver detalhes</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ AGENDA SEMANAL ══════ -->
+    <div id="pg-agenda" class="page">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div><div class="topbar-title">Agenda Semanal</div><div class="topbar-sub">Roteiro de visitas por dia</div></div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-excel" style="padding:7px 14px;font-size:12px" onclick="exportarExcelAgenda()">📗 Exportar Semana</button>
+          <button class="btn-new" onclick="abrirForm(null)">＋ Nova Visita</button>
+        </div>
+      </div>
+      <div class="pbody"><div id="agenda-body"></div></div>
+    </div>
+
+    <!-- ══════ REATIVAÇÃO DE PACIENTES ══════ -->
+    <div id="pg-reativacao" class="page">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div><div class="topbar-title">CRM · Reativação de Pacientes</div><div class="topbar-sub">Campanhas de retorno por condição clínica</div></div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn-excel" style="padding:7px 14px;font-size:12px" onclick="exportarReativacao()">📗 Exportar Excel</button>
+          <button class="btn-new" style="background:linear-gradient(135deg,#6D28D9,#7C3AED)" onclick="abrirFormReat(null)">＋ Novo Paciente</button>
+        </div>
+      </div>
+      <div class="pbody">
+        <!-- Stats reativação -->
+        <div class="reat-stat-row" id="reat-stats"></div>
+        <!-- Filtros -->
+        <div class="reat-filter-bar">
+          <span style="font-size:12px;font-weight:700;color:var(--muted)">Condição:</span>
+          <button class="fbtn on" onclick="setFiltroReat('cond','todas',this)">Todas</button>
+          <button class="fbtn" onclick="setFiltroReat('cond','psoríase',this)">🟣 Psoríase</button>
+          <button class="fbtn" onclick="setFiltroReat('cond','vitiligo',this)">🟠 Vitiligo</button>
+          <button class="fbtn" onclick="setFiltroReat('cond','dermatite',this)">🟢 Dermatite</button>
+          <button class="fbtn" onclick="setFiltroReat('cond','acne',this)">🔵 Acne</button>
+          <button class="fbtn" onclick="setFiltroReat('cond','outra',this)">⚪ Outra</button>
+          <span style="font-size:12px;font-weight:700;color:var(--muted);margin-left:8px">Canal:</span>
+          <button class="fbtn on" id="fbtn-canal-todas" onclick="setFiltroReat('canal','todos',this)">Todos</button>
+          <button class="fbtn" onclick="setFiltroReat('canal','whatsapp',this)">💬 WhatsApp</button>
+          <button class="fbtn" onclick="setFiltroReat('canal','email',this)">📧 E-mail</button>
+          <button class="fbtn" onclick="setFiltroReat('canal','telefone',this)">📞 Telefone</button>
+        </div>
+        <!-- Kanban -->
+        <div class="reat-kanban" id="reat-kanban"></div>
+      </div>
+    </div>
+
+    <!-- ══════ OPERADORES (ADMIN/SUPERVISOR) ══════ -->
+    <div id="pg-operadores" class="page">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div><div class="topbar-title" id="op-page-title">Gerenciar Operadores</div><div class="topbar-sub" id="op-page-sub">Cadastre e gerencie o acesso ao sistema</div></div>
+        </div>
+      </div>
+      <div class="pbody">
+        <!-- Formulário de cadastro (só admin vê) -->
+        <div class="admin-form-card" id="op-form-section">
+          <h3>➕ Cadastrar Novo Operador</h3>
+          <div class="frow3">
+            <div class="fgrp"><label class="flbl">Nome Completo</label><input class="finp" id="op-nome" placeholder="Nome do operador"></div>
+            <div class="fgrp"><label class="flbl">Usuário (login)</label><input class="finp" id="op-user" placeholder="usuario.login"></div>
+            <div class="fgrp"><label class="flbl">Senha</label><input class="finp" type="password" id="op-pass" placeholder="Mínimo 6 caracteres"></div>
+          </div>
+          <div class="frow2" style="margin-top:12px">
+            <div class="fgrp"><label class="flbl">Perfil de Acesso</label>
+              <select class="fsel" id="op-role">
+                <option value="operador">👤 Operador (acesso padrão)</option>
+                <option value="supervisor">🟢 Supervisor (orienta equipe)</option>
+                <option value="admin">🔑 Administrador (acesso total)</option>
+              </select>
+            </div>
+            <div class="fgrp" style="justify-content:flex-end">
+              <label class="flbl">&nbsp;</label>
+              <button class="btn-p" style="flex:none;padding:10px 28px" onclick="salvarOperador()">✓ Cadastrar</button>
+            </div>
+          </div>
+        </div>
+        <div class="sec-hdr"><h3 id="op-list-title">👥 Operadores Cadastrados</h3></div>
+        <div id="op-list"></div>
+      </div>
+    </div>
+
+    <!-- ══════ ORIENTAÇÕES (operadores veem, supervisores/admins escrevem) ══════ -->
+    <div id="pg-orientacoes" class="page">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div><div class="topbar-title">Orientações da Equipe</div><div class="topbar-sub" id="orient-page-sub">Guias e avisos do supervisor</div></div>
+        </div>
+        <div class="topbar-right" id="orient-new-btn-wrap" style="display:none">
+          <button class="btn-new" style="background:linear-gradient(135deg,#166534,#16A34A)" onclick="abrirFormOrient(null)">＋ Nova Orientação</button>
+        </div>
+      </div>
+      <div class="pbody" style="max-width:800px">
+        <div id="orient-list-wrap"></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /shell -->
+</div><!-- /app -->
+
+<!-- PANEL OVERLAY -->
+<div id="panel-overlay" onclick="closePanel()"></div>
+<div id="panel">
+  <div class="panel-head">
+    <div><div class="panel-title" id="panel-title">Nova Visita</div><div class="panel-sub" id="panel-sub">Preencha os dados</div></div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+  <div class="panel-foot" id="panel-foot"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// CONSTANTES
+// ══════════════════════════════════════════════════════
+const ST = {
+  agendado:      {label:'Agendado',      color:'#2563EB', bg:'#EFF6FF'},
+  realizado:     {label:'Realizado',     color:'#059669', bg:'#ECFDF5'},
+  retorno:       {label:'Retorno',       color:'#D97706', bg:'#FFFBEB'},
+  sem_interesse: {label:'Sem Interesse', color:'#DC2626', bg:'#FEF2F2'},
+}
+
+const DIAS      = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado']
+const DIAS_ABBR = ['SEG','TER','QUA','QUI','SEX','SÁB']
+const DIAS_FULL = ['segunda','terca','quarta','quinta','sexta','sabado']
+
+const TURNOS = [
+  {id:'manha', label:'☀️ Manhã',  cls:'manha'},
+  {id:'tarde', label:'🌤 Tarde',  cls:'tarde'},
+  {id:'noite', label:'🌙 Noite',  cls:'noite'},
+]
+
+const CONDICOES = [
+  {id:'psoríase',  label:'Psoríase',  cls:'cond-pso', ico:'🟣'},
+  {id:'vitiligo',  label:'Vitiligo',  cls:'cond-vit', ico:'🟠'},
+  {id:'dermatite', label:'Dermatite', cls:'cond-der', ico:'🟢'},
+  {id:'acne',      label:'Acne',      cls:'cond-ace', ico:'🔵'},
+  {id:'outra',     label:'Outra',     cls:'cond-out', ico:'⚪'},
+]
+
+const REAT_STATUS = [
+  {id:'pendente',   label:'🕐 Pendente',    color:'#64748B', bg:'#F1F5F9'},
+  {id:'contatado',  label:'📞 Contatado',   color:'#D97706', bg:'#FFFBEB'},
+  {id:'interesse',  label:'✅ Interessado', color:'#059669', bg:'#ECFDF5'},
+  {id:'agendado',   label:'📅 Agendado',    color:'#2563EB', bg:'#EFF6FF'},
+  {id:'sem_ret',    label:'❌ Sem Retorno', color:'#DC2626', bg:'#FEF2F2'},
+]
+
+const CANAIS = [
+  {id:'whatsapp', label:'💬 WhatsApp', cls:'wpp'},
+  {id:'email',    label:'📧 E-mail',   cls:'email'},
+  {id:'telefone', label:'📞 Telefone', cls:'tel'},
+]
+
+const OFERTAS = ['Avaliação gratuita','Plano de tratamento','Consulta + plano','Retorno com desconto','Sessão demonstrativa','Outro']
+
+// ══════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════
+function getOperadores() {
+  const def = [{nome:'Administrador',usuario:'admin',senha:'admin123',role:'admin'}]
+  return JSON.parse(localStorage.getItem('crm-operadores') || JSON.stringify(def))
+}
+function saveOperadores(ops) { localStorage.setItem('crm-operadores', JSON.stringify(ops)) }
+
+let usuarioLogado = null
+
+function fazerLogin() {
+  const u = document.getElementById('l-user').value.trim()
+  const p = document.getElementById('l-pass').value
+  const ops = getOperadores()
+  const op = ops.find(o => o.usuario === u && o.senha === p)
+  if (!op) {
+    document.getElementById('login-err').classList.add('show')
+    document.getElementById('l-pass').value = ''
+    return
+  }
+  usuarioLogado = op
+  document.getElementById('login-screen').style.display = 'none'
+  document.getElementById('app').classList.add('show')
+  document.getElementById('sb-uname').textContent = op.nome
+
+  const roleLabel = {admin:'🔑 Administrador', supervisor:'🟢 Supervisor', operador:'👤 Operador'}
+  document.getElementById('sb-urole').textContent = roleLabel[op.role] || '👤 Operador'
+
+  // Mostrar itens de admin
+  if (op.role === 'admin') {
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = '')
+  }
+  // Mostrar itens de supervisor
+  if (op.role === 'admin' || op.role === 'supervisor') {
+    document.getElementById('sb-superv-section').style.display = ''
+    document.getElementById('sb-superv-btn').style.display = ''
+    document.getElementById('sb-orient-btn').style.display = ''
+  }
+  // Orientações visíveis a todos
+  document.getElementById('sb-orient-btn').style.display = ''
+  atualizarContadorOrient()
+
+  updateDates()
+  renderHome()
+  renderLista()
+}
+
+function fazerLogout() {
+  if (!confirm('Deseja sair do sistema?')) return
+  usuarioLogado = null
+  document.getElementById('app').classList.remove('show')
+  document.getElementById('login-screen').style.display = 'flex'
+  document.getElementById('l-user').value = ''
+  document.getElementById('l-pass').value = ''
+  document.getElementById('login-err').classList.remove('show')
+}
+
+// ══════════════════════════════════════════════════════
+// DADOS
+// ══════════════════════════════════════════════════════
+let dados = JSON.parse(localStorage.getItem('crm-v3') || '[]')
+let reatDados = JSON.parse(localStorage.getItem('crm-reativacao') || '[]')
+
+let filtroStatus = 'todos'
+let filtroDia    = 'todos'
+let filtroReatCond  = 'todas'
+let filtroReatCanal = 'todos'
+let panelMode = null
+let detId = null
+let editReatId = null
+
+const save     = () => localStorage.setItem('crm-v3', JSON.stringify(dados))
+const saveReat = () => localStorage.setItem('crm-reativacao', JSON.stringify(reatDados))
+const hoje     = () => new Date().toISOString().split('T')[0]
+const fmt = iso => { if(!iso) return '—'; const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}` }
+const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+
+function diaHojeIdx() {
+  const d = new Date().getDay()
+  const map = {1:0,2:1,3:2,4:3,5:4,6:5}
+  return map[d] ?? -1
+}
+
+// ══════════════════════════════════════════════════════
+// NAVEGAÇÃO
+// ══════════════════════════════════════════════════════
+function go(pg, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
+  document.getElementById('pg-'+pg).classList.add('active')
+  document.querySelectorAll('.snav').forEach(b=>b.classList.remove('on'))
+  if (btn) btn.classList.add('on')
+  else {
+    const navBtns = document.querySelectorAll('.snav')
+    navBtns.forEach(b => { if(b.getAttribute('onclick')?.includes(`'${pg}'`)) b.classList.add('on') })
+  }
+  if (pg==='home')       renderHome()
+  if (pg==='lista')      renderLista()
+  if (pg==='agenda')     renderAgenda()
+  if (pg==='reativacao') renderReativacao()
+  if (pg==='operadores') renderOperadores()
+  if (pg==='orientacoes') renderOrientacoes()
+  window.scrollTo(0,0)
+  closeSidebar()
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('mob-open')
+  document.getElementById('sb-overlay').classList.toggle('open')
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('mob-open')
+  document.getElementById('sb-overlay').classList.remove('open')
+}
+
+function updateDates() {
+  const d = new Date()
+  const s = d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})
+  ;['top-date','top-date2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=s })
+}
+
+// ══════════════════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════════════════
+function renderHome() {
+  document.getElementById('s-total').textContent = dados.length
+  document.getElementById('s-real').textContent  = dados.filter(v=>v.s==='realizado').length
+  document.getElementById('s-ret').textContent   = dados.filter(v=>v.s==='retorno').length
+  document.getElementById('s-reat').textContent  = reatDados.length
+  document.getElementById('sb-count').textContent = dados.length
+  document.getElementById('sb-reat-count').textContent = reatDados.filter(r=>r.statusReat==='pendente').length
+
+  // Alerta retornos hoje
+  const hj = hoje()
+  const ret = dados.filter(v=>v.pr===hj)
+  const hAlert = document.getElementById('h-alert')
+  hAlert.innerHTML = ret.length ? `<div class="alert-banner"><span class="aic">🔔</span><div>
+    <strong>Você tem ${ret.length} retorno${ret.length>1?'s':''} para hoje!</strong>
+    <div class="alist">${ret.map(v=>`<span class="alert-pill" onclick="abrirDetalhe(${v.id})">${esc(v.nome)}</span>`).join('')}</div>
+  </div></div>` : ''
+
+  // Banner de orientações do supervisor
+  const ops2 = getOperadores()
+  const meuPerfil = ops2.find(o=>o.usuario===usuarioLogado?.usuario)
+  if(meuPerfil?.nota) {
+    hAlert.innerHTML += `<div class="orient-banner">
+      <div class="orient-banner-hdr">
+        <span style="font-size:22px">📋</span>
+        <strong>Orientação do Supervisor</strong>
+        <span>${meuPerfil.notaAutor||'Supervisor'} · ${fmt(meuPerfil.notaData)}</span>
+      </div>
+      <div class="orient-txt">${esc(meuPerfil.nota)}</div>
+    </div>`
+  }
+
+  // Week strip
+  const hjIdx = diaHojeIdx()
+  document.getElementById('week-strip').innerHTML = DIAS.map((d,i)=>{
+    const chave = DIAS_FULL[i]
+    const cnt = dados.filter(v=>v.diaSemana===chave).length
+    return `<div class="wday${i===hjIdx?' hoje':''}" onclick="go('lista');setFiltroDia('${chave}')">
+      <div class="wday-nome">${DIAS_ABBR[i]}</div>
+      <div class="wday-num">${cnt}</div>
+      <div class="wday-cnt" style="color:${cnt>0?'var(--primary-light)':'var(--faint)'}">${cnt===0?'nenhuma':cnt===1?'visita':'visitas'}</div>
+    </div>`
+  }).join('')
+
+  // Recentes
+  const rec = [...dados].slice(0,5)
+  document.getElementById('rec-list').innerHTML = rec.length ? rec.map(v=>{
+    const st=ST[v.s]||ST.agendado
+    return `<div class="rec-item" onclick="abrirDetalhe(${v.id})">
+      <div><div class="rec-name">${esc(v.nome)}</div><div class="rec-sub">${esc(v.tipo)} · ${esc(v.esp)}</div></div>
+      <span class="badge" style="background:${st.bg};color:${st.color}">${st.label}</span>
+    </div>`
+  }).join('') : '<div style="color:var(--faint);font-size:13px">Nenhuma visita ainda</div>'
+
+  // Próximos retornos
+  const prox = dados.filter(v=>v.pr&&v.pr>=hj).sort((a,b)=>a.pr.localeCompare(b.pr)).slice(0,5)
+  document.getElementById('prox-list').innerHTML = prox.length ? prox.map(v=>`<div class="rec-item" onclick="abrirDetalhe(${v.id})">
+    <div><div class="rec-name">${esc(v.nome)}</div><div class="rec-sub">${esc(v.esp)}</div></div>
+    <span style="font-size:12px;color:var(--warning);font-weight:700;font-family:'DM Mono',monospace">${fmt(v.pr)}</span>
+  </div>`).join('') : '<div style="color:var(--faint);font-size:13px">Nenhum retorno agendado</div>'
+
+  // Status bars
+  const total = dados.length || 1
+  const counts = {agendado:0,realizado:0,retorno:0,sem_interesse:0}
+  dados.forEach(v=>{ if(counts[v.s]!==undefined) counts[v.s]++ })
+  document.getElementById('status-bars').innerHTML = Object.entries(counts).map(([k,n])=>{
+    const st=ST[k]; const pct=Math.round(n/total*100)
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:600;color:var(--text2)">${st.label}</span>
+        <span style="font-size:12px;font-family:'DM Mono',monospace;color:var(--muted)">${n} · ${pct}%</span>
+      </div>
+      <div style="background:var(--border-light);border-radius:99px;height:8px;overflow:hidden">
+        <div style="width:${pct}%;background:${st.color};height:100%;border-radius:99px;transition:width .6s"></div>
+      </div>
+    </div>`
+  }).join('')
+}
+
+// ══════════════════════════════════════════════════════
+// LISTA
+// ══════════════════════════════════════════════════════
+function buildWeekFilterBar() {
+  const hjIdx = diaHojeIdx()
+  document.getElementById('wfb-days').innerHTML =
+    `<button class="wday-btn${filtroDia==='todos'?' on':''}" onclick="setFiltroDia('todos',this)"><span>📋 Todos</span></button>` +
+    DIAS.map((d,i)=>{
+      const chave=DIAS_FULL[i], cnt=dados.filter(v=>v.diaSemana===chave).length, isHj=i===hjIdx
+      return `<button class="wday-btn${filtroDia===chave?' on':''}${isHj?' hoje-btn':''}" onclick="setFiltroDia('${chave}',this)">
+        <span>${DIAS_ABBR[i]}${isHj?' ⭐':''} · ${d}</span>
+        <span class="wdb-cnt">${cnt} visita${cnt!==1?'s':''}</span>
+      </button>`
+    }).join('')
+}
+
+function setFiltroStatus(f, btn) {
+  filtroStatus = f
+  document.querySelectorAll('#pg-lista .fbtn').forEach(b=>b.classList.remove('on'))
+  btn.classList.add('on')
+  renderLista()
+}
+
+function setFiltroDia(d, btn) {
+  filtroDia = d
+  document.querySelectorAll('.wday-btn').forEach(b=>b.classList.remove('on'))
+  if (btn) btn.classList.add('on')
+  renderLista()
+}
+
+function getListaFiltrada() {
+  const q = (document.getElementById('busca-input')?.value||'').toLowerCase()
+  return dados.filter(v=>{
+    const okS = filtroStatus==='todos' || v.s===filtroStatus
+    const okD = filtroDia==='todos'    || v.diaSemana===filtroDia
+    const okQ = !q || v.nome.toLowerCase().includes(q)||(v.esp||'').toLowerCase().includes(q)||(v.tel||'').includes(q)
+    return okS && okD && okQ
+  })
+}
+
+function renderLista() {
+  buildWeekFilterBar()
+  const list = getListaFiltrada()
+  document.getElementById('lista-sub').textContent   = `${dados.length} registros · ${list.length} exibidos`
+  document.getElementById('lista-count').textContent = `${list.length} registro${list.length!==1?'s':''} encontrado${list.length!==1?'s':''}`
+  document.getElementById('export-desc').textContent = `Exporta: ${list.length} registro${list.length!==1?'s':''} filtrados`
+  const el = document.getElementById('lista-body')
+  if (!list.length) {
+    el.innerHTML = `<tr class="empty-row"><td colspan="8"><span class="empty-ico">📋</span>Nenhuma visita encontrada</td></tr>`; return
+  }
+  const ord={segunda:0,terca:1,quarta:2,quinta:3,sexta:4,sabado:5,'':99}
+  const orT={manha:0,tarde:1,noite:2,'':3}
+  const sorted=[...list].sort((a,b)=>{
+    const da=ord[a.diaSemana]??99, db=ord[b.diaSemana]??99
+    if(da!==db) return da-db
+    const ta=orT[a.turno]??3, tb=orT[b.turno]??3
+    if(ta!==tb) return ta-tb
+    return (a.horario||'').localeCompare(b.horario||'')
+  })
+  el.innerHTML = sorted.map(v=>{
+    const st=ST[v.s]||ST.agendado
+    const diaLabel=v.diaSemana?DIAS[DIAS_FULL.indexOf(v.diaSemana)]:null
+    const turnoInfo=v.turno?TURNOS.find(t=>t.id===v.turno):null
+    return `<tr onclick="abrirDetalhe(${v.id})">
+      <td><div class="td-nome">${esc(v.nome)}</div><div class="td-sub">${esc(v.tipo)}</div></td>
+      <td>${esc(v.esp)||'—'}</td>
+      <td class="hide-mob">
+        ${diaLabel?`<span class="tag-dia">${diaLabel}</span>`:'<span style="color:var(--faint)">—</span>'}
+        ${turnoInfo?`<span class="tag-turno ${turnoInfo.cls}" style="margin-left:4px">${turnoInfo.label}</span>`:''}
+        ${v.horario?`<span style="font-family:'DM Mono',monospace;font-size:12px;margin-left:4px">${esc(v.horario)}</span>`:''}
+      </td>
+      <td class="hide-mob td-date">${esc(v.tel)||'—'}</td>
+      <td><span class="badge" style="background:${st.bg};color:${st.color}">${st.label}</span></td>
+      <td class="hide-mob td-date">${fmt(v.data)}</td>
+      <td class="hide-mob td-date" style="color:${v.pr?'var(--warning)':'var(--faint)'}">${fmt(v.pr)}</td>
+      <td><div class="td-actions">
+        <button class="act-btn" onclick="event.stopPropagation();abrirForm(${v.id})">✏️</button>
+        <button class="act-btn del" onclick="event.stopPropagation();excluirDireto(${v.id})">🗑</button>
+      </div></td>
+    </tr>`
+  }).join('')
+}
+
+// ══════════════════════════════════════════════════════
+// AGENDA SEMANAL
+// ══════════════════════════════════════════════════════
+function renderAgenda() {
+  const hjIdx = diaHojeIdx()
+  const orT={manha:0,tarde:1,noite:2,'':3}
+  document.getElementById('agenda-body').innerHTML = DIAS.map((dia,i)=>{
+    const chave=DIAS_FULL[i]
+    const visitas=dados.filter(v=>v.diaSemana===chave).sort((a,b)=>{
+      const ta=orT[a.turno]??3, tb=orT[b.turno]??3
+      if(ta!==tb) return ta-tb; return (a.horario||'').localeCompare(b.horario||'')
+    })
+    const isHj=i===hjIdx
+    return `<div style="margin-bottom:24px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div style="background:${isHj?'var(--primary)':'var(--white)'};border:2px solid ${isHj?'var(--primary)':'var(--border)'};border-radius:12px;padding:8px 18px;font-weight:800;font-size:15px;color:${isHj?'#fff':'var(--text)'};min-width:130px;text-align:center">
+          ${DIAS_ABBR[i]} · ${dia}${isHj?' ⭐':''}
+        </div>
+        <span style="font-size:13px;color:var(--muted);font-weight:600">${visitas.length} visita${visitas.length!==1?'s':''}</span>
+        ${visitas.length===0?'<span style="font-size:12px;color:var(--faint);font-style:italic">Nenhuma visita cadastrada</span>':''}
+      </div>
+      ${visitas.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px">
+        ${visitas.map(v=>{
+          const st=ST[v.s]||ST.agendado
+          const turnoInfo=v.turno?TURNOS.find(t=>t.id===v.turno):null
+          return `<div onclick="abrirDetalhe(${v.id})" style="background:var(--white);border-radius:14px;padding:16px;box-shadow:var(--card-shadow);cursor:pointer;border-left:4px solid ${st.color};transition:transform .12s" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+              <div><div style="font-weight:700;font-size:15px;color:var(--text)">${esc(v.nome)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(v.tipo)} · ${esc(v.esp)}</div></div>
+              <span class="badge" style="background:${st.bg};color:${st.color}">${st.label}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+              ${turnoInfo?`<span class="tag-turno ${turnoInfo.cls}">${turnoInfo.label}</span>`:''}
+              ${v.horario?`<span style="background:var(--bg);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;font-family:'DM Mono',monospace">⏰ ${esc(v.horario)}</span>`:''}
+              ${v.tel?`<span style="background:var(--bg);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--muted)">📞 ${esc(v.tel)}</span>`:''}
+            </div>
+          </div>`
+        }).join('')}
+      </div>`:''}
+    </div>`
+  }).join('')
+}
+
+// ══════════════════════════════════════════════════════
+// PANEL
+// ══════════════════════════════════════════════════════
+function openPanel()  { document.getElementById('panel').classList.add('open'); document.getElementById('panel-overlay').classList.add('open') }
+function closePanel() { document.getElementById('panel').classList.remove('open'); document.getElementById('panel-overlay').classList.remove('open') }
+
+// ══════════════════════════════════════════════════════
+// FORM VISITA
+// ══════════════════════════════════════════════════════
+function abrirForm(id) {
+  const v = id ? dados.find(x=>x.id===id) : null
+  panelMode = 'form'
+  document.getElementById('panel-title').textContent = v ? 'Editar Visita' : 'Nova Visita'
+  document.getElementById('panel-sub').textContent   = v ? esc(v.nome) : 'Preencha os dados do atendimento'
+  document.getElementById('panel-body').innerHTML = `
+    <input type="hidden" id="f-id" value="${v?.id||''}">
+    <div class="fsep">Identificação</div>
+    <div class="fgrp"><label class="flbl">Nome do Médico / Clínica *</label><input class="finp" id="f-nome" type="text" placeholder="Ex: Dr. Carlos Silva" value="${esc(v?.nome||'')}"></div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Tipo de Local</label><select class="fsel" id="f-tipo">${['Clínica','Consultório','Hospital','UBS','Convênio','Laboratório','Outro'].map(o=>`<option${v?.tipo===o?' selected':''}>${o}</option>`).join('')}</select></div>
+      <div class="fgrp"><label class="flbl">Especialidade</label><select class="fsel" id="f-esp">${['Clínico Geral','Cardiologia','Ortopedia','Ginecologia','Pediatria','Dermatologia','Neurologia','Oftalmologia','Psiquiatria','Urologia','Endocrinologia','Reumatologia','Oncologia','Anestesiologia','Cirurgia Geral','Outro'].map(o=>`<option${v?.esp===o?' selected':''}>${o}</option>`).join('')}</select></div>
+    </div>
+    <div class="fsep">Contato & Localização</div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Telefone</label><input class="finp" id="f-tel" type="tel" placeholder="(43) 99999-9999" value="${esc(v?.tel||'')}"></div>
+      <div class="fgrp"><label class="flbl">CRM / Registro</label><input class="finp" id="f-crm" type="text" placeholder="CRM 12345" value="${esc(v?.crm||'')}"></div>
+    </div>
+    <div class="fgrp"><label class="flbl">Endereço</label><input class="finp" id="f-end" type="text" placeholder="Rua, número, bairro" value="${esc(v?.end||'')}"></div>
+    <div class="fgrp"><label class="flbl">Convênios Atendidos</label><input class="finp" id="f-conv" type="text" placeholder="Unimed, Amil, Bradesco..." value="${esc(v?.conv||'')}"></div>
+    <div class="fsep">📅 Agenda Semanal</div>
+    <div class="fgrp"><label class="flbl">Dia da Semana para Visitar</label>
+      <select class="fsel" id="f-dia"><option value="">— Não definido —</option>${DIAS.map((d,i)=>`<option value="${DIAS_FULL[i]}"${v?.diaSemana===DIAS_FULL[i]?' selected':''}>${d}</option>`).join('')}</select>
+    </div>
+    <div class="fgrp"><label class="flbl">Turno</label>
+      <div class="pill-group" id="turno-pills">${TURNOS.map(t=>`<button type="button" class="pill-opt ${t.cls}${v?.turno===t.id?' sel':''}" onclick="selecionarTurno('${t.id}',this)">${t.label}</button>`).join('')}</div>
+      <input type="hidden" id="f-turno" value="${v?.turno||''}">
+    </div>
+    <div class="fgrp"><label class="flbl">Horário</label><input class="finp" id="f-horario" type="time" value="${v?.horario||''}"></div>
+    <div class="fsep">Visita</div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Data da Visita</label><input class="finp" id="f-data" type="date" value="${v?.data||hoje()}"></div>
+      <div class="fgrp"><label class="flbl">Próximo Retorno</label><input class="finp" id="f-ret" type="date" value="${v?.pr||''}"></div>
+    </div>
+    <div class="fgrp"><label class="flbl">Status</label>
+      <select class="fsel" id="f-status">
+        <option value="agendado"${(!v||v?.s==='agendado')?' selected':''}>📅 Agendado</option>
+        <option value="realizado"${v?.s==='realizado'?' selected':''}>✅ Realizado</option>
+        <option value="retorno"${v?.s==='retorno'?' selected':''}>🔄 Retorno</option>
+        <option value="sem_interesse"${v?.s==='sem_interesse'?' selected':''}>❌ Sem Interesse</option>
+      </select>
+    </div>
+    <div class="fgrp"><label class="flbl">Produto / Proposta Apresentada</label><input class="finp" id="f-prod" type="text" placeholder="Ex: Sistema de agendamento, plano X..." value="${esc(v?.prod||'')}"></div>
+    <div class="fgrp"><label class="flbl">Observações</label><textarea class="ftxt" id="f-obs" placeholder="Anote detalhes importantes...">${esc(v?.obs||'')}</textarea></div>
+  `
+  const foot = document.getElementById('panel-foot')
+  foot.innerHTML = ''
+  if (v) {
+    const delBtn = document.createElement('button')
+    delBtn.className='btn-o btn-d'; delBtn.textContent='🗑 Excluir'
+    delBtn.onclick=()=>{ if(confirm('Excluir?')){ dados=dados.filter(x=>x.id!==v.id); save(); closePanel(); refreshAll() } }
+    foot.appendChild(delBtn)
+  }
+  const saveBtn = document.createElement('button')
+  saveBtn.className='btn-p'; saveBtn.textContent='✓ Salvar Visita'
+  saveBtn.onclick=salvar
+  foot.appendChild(saveBtn)
+  openPanel()
+}
+
+function selecionarTurno(id, btn) {
+  document.querySelectorAll('#turno-pills .pill-opt').forEach(p=>p.classList.remove('sel'))
+  const cur=document.getElementById('f-turno').value
+  if(cur===id) { document.getElementById('f-turno').value='' }
+  else { btn.classList.add('sel'); document.getElementById('f-turno').value=id }
+}
+
+function salvar() {
+  const nome=document.getElementById('f-nome').value.trim()
+  if(!nome){ alert('Informe o nome!'); return }
+  const id=document.getElementById('f-id').value
+  const v={
+    id:id?parseInt(id):Date.now(),nome,
+    tipo:document.getElementById('f-tipo').value, esp:document.getElementById('f-esp').value,
+    tel:document.getElementById('f-tel').value,   crm:document.getElementById('f-crm').value,
+    end:document.getElementById('f-end').value,   conv:document.getElementById('f-conv').value,
+    prod:document.getElementById('f-prod').value, diaSemana:document.getElementById('f-dia').value,
+    turno:document.getElementById('f-turno').value, horario:document.getElementById('f-horario').value,
+    data:document.getElementById('f-data').value, pr:document.getElementById('f-ret').value,
+    s:document.getElementById('f-status').value,  obs:document.getElementById('f-obs').value,
+  }
+  if(id){ dados=dados.map(x=>x.id===v.id?v:x) } else { dados.unshift(v) }
+  save(); closePanel(); refreshAll()
+}
+
+function excluirDireto(id) {
+  if(!confirm('Excluir esta visita?')) return
+  dados=dados.filter(v=>v.id!==id); save(); refreshAll()
+}
+
+function refreshAll() {
+  document.getElementById('sb-count').textContent=dados.length
+  document.getElementById('sb-reat-count').textContent=reatDados.filter(r=>r.statusReat==='pendente').length
+  atualizarContadorOrient()
+  const pg=document.querySelector('.page.active')?.id
+  if(pg==='pg-home')        renderHome()
+  if(pg==='pg-lista')       renderLista()
+  if(pg==='pg-agenda')      renderAgenda()
+  if(pg==='pg-reativacao')  renderReativacao()
+  if(pg==='pg-orientacoes') renderOrientacoes()
+}
+
+// ══════════════════════════════════════════════════════
+// DETALHE VISITA
+// ══════════════════════════════════════════════════════
+function abrirDetalhe(id) {
+  const v=dados.find(x=>x.id===id); if(!v) return
+  detId=id; const st=ST[v.s]||ST.agendado
+  document.getElementById('panel-title').textContent='Detalhes da Visita'
+  document.getElementById('panel-sub').textContent=fmt(v.data)
+  const diaLabel=v.diaSemana?DIAS[DIAS_FULL.indexOf(v.diaSemana)]:null
+  const turnoInfo=v.turno?TURNOS.find(t=>t.id===v.turno):null
+  document.getElementById('panel-body').innerHTML=`
+    <div class="det-hero">
+      <div style="font-size:11px;opacity:.6;font-weight:700;text-transform:uppercase;letter-spacing:.5px">${esc(v.tipo)}</div>
+      <h2>${esc(v.nome)}</h2><p>${esc(v.esp)}</p>
+      <span class="det-badge">${st.label}</span>
+      ${diaLabel||turnoInfo||v.horario?`<div class="det-agenda-chip">
+        ${diaLabel?`📅 ${diaLabel}`:''}${turnoInfo?` · ${turnoInfo.label}`:''}${v.horario?` · ⏰ ${esc(v.horario)}`:''}
+      </div>`:''}
+    </div>
+    <div class="info-grid">
+      <div class="info-box"><div class="info-key">📅 Data da Visita</div><div class="info-val mono">${fmt(v.data)}</div></div>
+      <div class="info-box"><div class="info-key">🔄 Próximo Retorno</div><div class="info-val mono" style="${v.pr?'color:var(--warning)':''}">${fmt(v.pr)}</div></div>
+      <div class="info-box"><div class="info-key">📞 Telefone</div><div class="info-val">${esc(v.tel)||'—'}</div></div>
+      <div class="info-box"><div class="info-key">🪪 CRM</div><div class="info-val">${esc(v.crm)||'—'}</div></div>
+    </div>
+    ${v.end?`<div class="info-box"><div class="info-key">📍 Endereço</div><div class="info-val">${esc(v.end)}</div></div>`:''}
+    ${v.conv?`<div class="info-box"><div class="info-key">🏥 Convênios</div><div class="info-val">${esc(v.conv)}</div></div>`:''}
+    ${v.prod?`<div class="info-box"><div class="info-key">💼 Produto / Proposta</div><div class="info-val">${esc(v.prod)}</div></div>`:''}
+    ${v.obs?`<div class="obs-box"><div class="obs-ttl">📝 Observações</div><div class="obs-txt">${esc(v.obs)}</div></div>`:''}
+  `
+  const foot=document.getElementById('panel-foot')
+  foot.innerHTML=''
+  const editBtn=document.createElement('button')
+  editBtn.className='btn-p'; editBtn.textContent='✏️ Editar Visita'
+  editBtn.onclick=()=>{ closePanel(); setTimeout(()=>abrirForm(id),50) }
+  foot.appendChild(editBtn)
+  openPanel()
+}
+
+// ══════════════════════════════════════════════════════
+// REATIVAÇÃO DE PACIENTES
+// ══════════════════════════════════════════════════════
+function setFiltroReat(tipo, val, btn) {
+  if(tipo==='cond') {
+    filtroReatCond=val
+    document.querySelectorAll('#pg-reativacao .filters .fbtn').forEach(b=>{
+      const oc=b.getAttribute('onclick')||''
+      if(oc.includes("'cond'")) b.classList.remove('on')
+    })
+  } else {
+    filtroReatCanal=val
+    document.querySelectorAll('#pg-reativacao .filters .fbtn').forEach(b=>{
+      const oc=b.getAttribute('onclick')||''
+      if(oc.includes("'canal'")) b.classList.remove('on')
+    })
+  }
+  btn.classList.add('on')
+  renderReativacao()
+}
+
+function getReatFiltrados() {
+  return reatDados.filter(r=>{
+    const okC = filtroReatCond==='todas' || r.condicao===filtroReatCond
+    const okK = filtroReatCanal==='todos' || (r.canais||[]).includes(filtroReatCanal)
+    return okC && okK
+  })
+}
+
+function renderReativacao() {
+  // Stats
+  const total=reatDados.length
+  const stats=[
+    {label:'Total Pacientes', val:total, color:'var(--primary-light)', bg:'#EFF6FF', ico:'👥'},
+    {label:'Pendentes',      val:reatDados.filter(r=>r.statusReat==='pendente').length,  color:'#64748B', bg:'#F1F5F9', ico:'🕐'},
+    {label:'Contatados',     val:reatDados.filter(r=>r.statusReat==='contatado').length, color:'#D97706', bg:'#FFFBEB', ico:'📞'},
+    {label:'Interessados',   val:reatDados.filter(r=>r.statusReat==='interesse').length, color:'#059669', bg:'#ECFDF5', ico:'✅'},
+    {label:'Agendados',      val:reatDados.filter(r=>r.statusReat==='agendado').length,  color:'#2563EB', bg:'#EFF6FF', ico:'📅'},
+  ]
+  document.getElementById('reat-stats').innerHTML=stats.map(s=>`
+    <div style="background:${s.bg};border-radius:14px;padding:16px;text-align:center;border:1.5px solid ${s.color}22">
+      <div style="font-size:24px">${s.ico}</div>
+      <div style="font-size:26px;font-weight:800;color:${s.color};margin:4px 0">${s.val}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted)">${s.label}</div>
+    </div>`).join('')
+
+  // Kanban
+  const filtrados=getReatFiltrados()
+  document.getElementById('reat-kanban').innerHTML=REAT_STATUS.map(rs=>{
+    const cards=filtrados.filter(r=>r.statusReat===rs.id)
+    return `<div class="reat-col">
+      <div class="reat-col-hdr">
+        <span>${rs.label}</span>
+        <span class="reat-col-cnt" style="background:${rs.bg};color:${rs.color}">${cards.length}</span>
+      </div>
+      ${cards.length===0?`<div style="text-align:center;padding:24px 0;color:var(--faint);font-size:13px">Nenhum</div>`:''}
+      ${cards.map(r=>{
+        const cond=CONDICOES.find(c=>c.id===r.condicao)||CONDICOES[4]
+        return `<div class="reat-card" onclick="abrirDetalheReat(${r.id})" style="border-left-color:${rs.color}">
+          <div class="reat-card-nome">${esc(r.nome)}</div>
+          <div class="reat-card-cond">${esc(r.telefone||'—')}</div>
+          <div style="margin-top:6px"><span class="cond-tag ${cond.cls}">${cond.ico} ${cond.label}</span></div>
+          ${r.oferta?`<div style="font-size:11px;color:var(--muted);margin-top:6px">🎁 ${esc(r.oferta)}</div>`:''}
+          <div class="reat-card-canal">
+            ${(r.canais||[]).map(c=>{ const ci=CANAIS.find(x=>x.id===c); return ci?`<span class="canal-tag ${ci.cls}">${ci.label}</span>`:'' }).join('')}
+          </div>
+          ${r.ultimoContato?`<div style="font-size:10px;color:var(--faint);margin-top:6px">Último contato: ${fmt(r.ultimoContato)}</div>`:''}
+        </div>`
+      }).join('')}
+      <button onclick="abrirFormReat(null,'${rs.id}')" style="width:100%;margin-top:6px;padding:8px;border:2px dashed var(--border);border-radius:10px;background:none;color:var(--faint);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s" onmouseover="this.style.borderColor='var(--primary-light)';this.style.color='var(--primary)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--faint)'">＋ Adicionar</button>
+    </div>`
+  }).join('')
+}
+
+function abrirFormReat(id, statusInicial) {
+  const r=id?reatDados.find(x=>x.id===id):null
+  editReatId=id
+  document.getElementById('panel-title').textContent=r?'Editar Paciente':'Novo Paciente · Reativação'
+  document.getElementById('panel-sub').textContent=r?esc(r.nome):'Cadastrar paciente para campanha de reativação'
+  document.getElementById('panel-body').innerHTML=`
+    <input type="hidden" id="fr-id" value="${r?.id||''}">
+    <div class="fsep">Dados do Paciente</div>
+    <div class="fgrp"><label class="flbl">Nome do Paciente *</label><input class="finp" id="fr-nome" type="text" placeholder="Nome completo" value="${esc(r?.nome||'')}"></div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Telefone / WhatsApp</label><input class="finp" id="fr-tel" type="tel" placeholder="(43) 99999-9999" value="${esc(r?.telefone||'')}"></div>
+      <div class="fgrp"><label class="flbl">E-mail</label><input class="finp" id="fr-email" type="email" placeholder="paciente@email.com" value="${esc(r?.email||'')}"></div>
+    </div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Médico / Clínica</label><input class="finp" id="fr-med" type="text" placeholder="Dr. Nome ou Clínica" value="${esc(r?.medico||'')}"></div>
+      <div class="fgrp"><label class="flbl">Último Atendimento</label><input class="finp" id="fr-ult" type="date" value="${r?.ultimoAtend||''}"></div>
+    </div>
+    <div class="fsep">Condição Clínica</div>
+    <div class="fgrp"><label class="flbl">Condição Principal</label>
+      <select class="fsel" id="fr-cond">
+        ${CONDICOES.map(c=>`<option value="${c.id}"${r?.condicao===c.id?' selected':''}>${c.ico} ${c.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fgrp"><label class="flbl">Observação Clínica</label><textarea class="ftxt" id="fr-obs-clin" placeholder="Ex: Psoríase moderada, última sessão há 8 meses, sem retorno...">${esc(r?.obsClin||'')}</textarea></div>
+    <div class="fsep">📢 Campanha de Reativação</div>
+    <div class="fgrp"><label class="flbl">Status da Reativação</label>
+      <select class="fsel" id="fr-status">
+        ${REAT_STATUS.map(s=>`<option value="${s.id}"${(r?.statusReat||statusInicial||'pendente')===s.id?' selected':''}>${s.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fgrp"><label class="flbl">Canais de Contato</label>
+      <div class="pill-group" id="canal-pills">
+        ${CANAIS.map(c=>`<button type="button" class="pill-opt${(r?.canais||[]).includes(c.id)?' sel':''}" onclick="toggleCanal('${c.id}',this)">${c.label}</button>`).join('')}
+      </div>
+      <input type="hidden" id="fr-canais" value="${(r?.canais||[]).join(',')}">
+    </div>
+    <div class="fgrp"><label class="flbl">Oferta / Campanha</label>
+      <select class="fsel" id="fr-oferta">
+        <option value="">— Selecione uma oferta —</option>
+        ${OFERTAS.map(o=>`<option value="${o}"${r?.oferta===o?' selected':''}>${o}</option>`).join('')}
+      </select>
+    </div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Data do Último Contato</label><input class="finp" id="fr-ulc" type="date" value="${r?.ultimoContato||''}"></div>
+      <div class="fgrp"><label class="flbl">Próximo Contato</label><input class="finp" id="fr-prox" type="date" value="${r?.proximoContato||''}"></div>
+    </div>
+    <div class="fgrp"><label class="flbl">Observações da Campanha</label><textarea class="ftxt" id="fr-obs" placeholder="Detalhes, resistências, oportunidades...">${esc(r?.obs||'')}</textarea></div>
+  `
+  const foot=document.getElementById('panel-foot')
+  foot.innerHTML=''
+  if(r){
+    const delBtn=document.createElement('button')
+    delBtn.className='btn-o btn-d'; delBtn.textContent='🗑 Excluir'
+    delBtn.onclick=()=>{ if(confirm('Excluir paciente?')){ reatDados=reatDados.filter(x=>x.id!==r.id); saveReat(); closePanel(); refreshAll() } }
+    foot.appendChild(delBtn)
+  }
+  const saveBtn=document.createElement('button')
+  saveBtn.className='btn-purple'; saveBtn.textContent='✓ Salvar Paciente'
+  saveBtn.onclick=salvarReat
+  foot.appendChild(saveBtn)
+  openPanel()
+}
+
+function toggleCanal(id, btn) {
+  const cur=(document.getElementById('fr-canais').value||'').split(',').filter(Boolean)
+  const idx=cur.indexOf(id)
+  if(idx>=0){ cur.splice(idx,1); btn.classList.remove('sel') }
+  else { cur.push(id); btn.classList.add('sel') }
+  document.getElementById('fr-canais').value=cur.join(',')
+}
+
+function salvarReat() {
+  const nome=document.getElementById('fr-nome').value.trim()
+  if(!nome){ alert('Informe o nome!'); return }
+  const id=document.getElementById('fr-id').value
+  const canaisVal=document.getElementById('fr-canais').value
+  const r={
+    id:id?parseInt(id):Date.now(), nome,
+    telefone:document.getElementById('fr-tel').value,
+    email:document.getElementById('fr-email').value,
+    medico:document.getElementById('fr-med').value,
+    ultimoAtend:document.getElementById('fr-ult').value,
+    condicao:document.getElementById('fr-cond').value,
+    obsClin:document.getElementById('fr-obs-clin').value,
+    statusReat:document.getElementById('fr-status').value,
+    canais:canaisVal?canaisVal.split(',').filter(Boolean):[],
+    oferta:document.getElementById('fr-oferta').value,
+    ultimoContato:document.getElementById('fr-ulc').value,
+    proximoContato:document.getElementById('fr-prox').value,
+    obs:document.getElementById('fr-obs').value,
+  }
+  if(id){ reatDados=reatDados.map(x=>x.id===r.id?r:x) } else { reatDados.unshift(r) }
+  saveReat(); closePanel(); refreshAll()
+}
+
+function abrirDetalheReat(id) {
+  const r=reatDados.find(x=>x.id===id); if(!r) return
+  const cond=CONDICOES.find(c=>c.id===r.condicao)||CONDICOES[4]
+  const rs=REAT_STATUS.find(s=>s.id===r.statusReat)||REAT_STATUS[0]
+  document.getElementById('panel-title').textContent='Paciente · Reativação'
+  document.getElementById('panel-sub').textContent=esc(r.nome)
+  document.getElementById('panel-body').innerHTML=`
+    <div class="det-hero" style="background:linear-gradient(135deg,#5B21B6,#7C3AED)">
+      <div style="font-size:11px;opacity:.6;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Reativação de Paciente</div>
+      <h2>${esc(r.nome)}</h2>
+      <p>${r.medico?esc(r.medico):'Médico não informado'}</p>
+      <span class="det-badge" style="margin-right:6px">${cond.ico} ${cond.label}</span>
+      <span class="det-badge">${rs.label}</span>
+    </div>
+    <div class="info-grid">
+      <div class="info-box"><div class="info-key">📞 Telefone / WhatsApp</div><div class="info-val">${esc(r.telefone)||'—'}</div></div>
+      <div class="info-box"><div class="info-key">📧 E-mail</div><div class="info-val">${esc(r.email)||'—'}</div></div>
+      <div class="info-box"><div class="info-key">📅 Último Atend.</div><div class="info-val mono">${fmt(r.ultimoAtend)}</div></div>
+      <div class="info-box"><div class="info-key">📞 Último Contato</div><div class="info-val mono">${fmt(r.ultimoContato)}</div></div>
+    </div>
+    ${r.oferta?`<div class="info-box"><div class="info-key">🎁 Oferta / Campanha</div><div class="info-val">${esc(r.oferta)}</div></div>`:''}
+    ${r.canais?.length?`<div class="info-box"><div class="info-key">📢 Canais de Contato</div><div class="info-val">${r.canais.map(c=>{const ci=CANAIS.find(x=>x.id===c);return ci?`<span class="canal-tag ${ci.cls}" style="margin-right:4px">${ci.label}</span>`:''}).join('')}</div></div>`:''}
+    ${r.proximoContato?`<div class="info-box" style="border:1.5px solid #FDE68A;background:#FFFBEB"><div class="info-key">📆 Próximo Contato</div><div class="info-val mono" style="color:var(--warning)">${fmt(r.proximoContato)}</div></div>`:''}
+    ${r.obsClin?`<div class="obs-box"><div class="obs-ttl">🩺 Observação Clínica</div><div class="obs-txt">${esc(r.obsClin)}</div></div>`:''}
+    ${r.obs?`<div class="obs-box"><div class="obs-ttl">📝 Observações da Campanha</div><div class="obs-txt">${esc(r.obs)}</div></div>`:''}
+    <!-- Ação rápida de status -->
+    <div style="background:var(--bg);border-radius:12px;padding:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Atualizar Status Rápido</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        ${REAT_STATUS.map(s=>`<button onclick="atualizarStatusReat(${r.id},'${s.id}')" style="padding:6px 12px;border-radius:8px;border:2px solid ${s.color}44;background:${s.bg};color:${s.color};font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s${r.statusReat===s.id?';outline:2px solid '+s.color:''}">${s.label}</button>`).join('')}
+      </div>
+    </div>
+  `
+  const foot=document.getElementById('panel-foot')
+  foot.innerHTML=''
+  const editBtn=document.createElement('button')
+  editBtn.className='btn-purple'; editBtn.textContent='✏️ Editar Paciente'
+  editBtn.onclick=()=>{ closePanel(); setTimeout(()=>abrirFormReat(id),50) }
+  foot.appendChild(editBtn)
+  openPanel()
+}
+
+function atualizarStatusReat(id, status) {
+  reatDados=reatDados.map(r=>r.id===id?{...r,statusReat:status}:r)
+  saveReat(); closePanel(); refreshAll()
+}
+
+// ══════════════════════════════════════════════════════
+// OPERADORES
+// ══════════════════════════════════════════════════════
+function salvarOperador() {
+  const nome=document.getElementById('op-nome').value.trim()
+  const user=document.getElementById('op-user').value.trim()
+  const pass=document.getElementById('op-pass').value
+  const role=document.getElementById('op-role').value
+  if(!nome||!user||!pass){ alert('Preencha todos os campos!'); return }
+  if(pass.length<6){ alert('Senha deve ter pelo menos 6 caracteres!'); return }
+  // supervisor só pode criar operadores
+  if(usuarioLogado.role==='supervisor' && role!=='operador'){ alert('Supervisores só podem cadastrar Operadores.'); return }
+  const ops=getOperadores()
+  if(ops.find(o=>o.usuario===user)){ alert('Este usuário já existe!'); return }
+  ops.push({nome,usuario:user,senha:pass,role})
+  saveOperadores(ops)
+  document.getElementById('op-nome').value=''
+  document.getElementById('op-user').value=''
+  document.getElementById('op-pass').value=''
+  renderOperadores()
+  alert(`${role==='supervisor'?'Supervisor':role==='admin'?'Administrador':'Operador'} "${nome}" cadastrado com sucesso!`)
+}
+
+function renderOperadores() {
+  const isAdmin = usuarioLogado?.role==='admin'
+  const isSuperv = usuarioLogado?.role==='supervisor'
+
+  // Adaptar título e visibilidade do formulário
+  if(document.getElementById('op-page-title')) {
+    document.getElementById('op-page-title').textContent = isAdmin ? 'Gerenciar Operadores' : 'Minha Equipe'
+    document.getElementById('op-page-sub').textContent = isAdmin ? 'Cadastre e gerencie o acesso ao sistema' : 'Gerencie senhas e oriente sua equipe'
+    document.getElementById('op-list-title').textContent = isAdmin ? '👥 Todos os Operadores' : '👥 Operadores da Equipe'
+    // Supervisor não pode mudar role, esconde a opção
+    if(isSuperv) {
+      const roleSelect = document.getElementById('op-role')
+      if(roleSelect) { roleSelect.innerHTML='<option value="operador">👤 Operador (acesso padrão)</option>'; }
+    }
+  }
+
+  const ops = getOperadores()
+  const el = document.getElementById('op-list')
+  // Supervisor só vê operadores
+  const lista = isAdmin ? ops : ops.filter(o=>o.role==='operador')
+
+  const roleLabel = {admin:'Administrador', supervisor:'Supervisor', operador:'Operador'}
+  const roleIco   = {admin:'🔑', supervisor:'🟢', operador:'👤'}
+
+  el.innerHTML = lista.map(op=>{
+    const isProtected = op.usuario==='admin'
+    const canEdit = isAdmin || (isSuperv && op.role==='operador')
+    return `<div class="op-card">
+      <div class="op-avatar">${roleIco[op.role]||'👤'}</div>
+      <div class="op-info">
+        <div class="op-nome">${esc(op.nome)}</div>
+        <div class="op-user">@${esc(op.usuario)}</div>
+        ${op.nota?`<div style="font-size:11px;color:var(--muted);margin-top:3px;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📋 ${esc(op.nota)}</div>`:''}
+      </div>
+      <span class="op-role-badge ${op.role}">${roleLabel[op.role]||'Operador'}</span>
+      <div class="op-actions">
+        ${canEdit && !isProtected ? `
+          <button class="act-btn" onclick="abrirAlterarSenha('${op.usuario}','${esc(op.nome)}')">🔒 Senha</button>
+          <button class="act-btn" style="border-color:#22C55E;color:#16A34A" onclick="abrirOrientacaoOperador('${op.usuario}','${esc(op.nome)}')">📋 Orientar</button>
+        ` : ''}
+        ${isAdmin && !isProtected ? `<button class="act-btn del" onclick="excluirOperador('${op.usuario}')">🗑</button>` : ''}
+        ${isProtected ? '<span style="font-size:11px;color:var(--faint)">Protegido</span>' : ''}
+      </div>
+    </div>`
+  }).join('')
+
+  if(!lista.length) el.innerHTML='<div style="color:var(--faint);font-size:14px;text-align:center;padding:40px">Nenhum operador cadastrado ainda</div>'
+}
+
+function excluirOperador(usuario) {
+  if(!confirm(`Remover operador "${usuario}"?`)) return
+  const ops=getOperadores().filter(o=>o.usuario!==usuario)
+  saveOperadores(ops)
+  renderOperadores()
+}
+
+// ── Alterar senha (supervisor ou admin) ──
+function abrirAlterarSenha(usuario, nome) {
+  document.getElementById('panel-title').textContent = '🔒 Alterar Senha'
+  document.getElementById('panel-sub').textContent   = `Operador: ${nome}`
+  document.getElementById('panel-body').innerHTML = `
+    <div style="background:#FFF7ED;border:1.5px solid #FDE68A;border-radius:12px;padding:14px 16px;font-size:13px;color:#92400E;font-weight:600">
+      ⚠️ A senha será alterada imediatamente. O operador precisará usar a nova senha no próximo login.
+    </div>
+    <div class="fgrp"><label class="flbl">Nova Senha</label><input class="finp" type="password" id="nova-senha" placeholder="Mínimo 6 caracteres"></div>
+    <div class="fgrp"><label class="flbl">Confirmar Nova Senha</label><input class="finp" type="password" id="conf-senha" placeholder="Repita a nova senha"></div>
+  `
+  const foot = document.getElementById('panel-foot')
+  foot.innerHTML = ''
+  const cancelBtn = document.createElement('button')
+  cancelBtn.className='btn-o'; cancelBtn.textContent='Cancelar'; cancelBtn.onclick=closePanel
+  foot.appendChild(cancelBtn)
+  const saveBtn = document.createElement('button')
+  saveBtn.className='btn-p'; saveBtn.textContent='✓ Salvar Nova Senha'
+  saveBtn.onclick = () => {
+    const ns = document.getElementById('nova-senha').value
+    const cs = document.getElementById('conf-senha').value
+    if(ns.length<6){ alert('A senha deve ter pelo menos 6 caracteres!'); return }
+    if(ns!==cs){ alert('As senhas não coincidem!'); return }
+    const ops = getOperadores()
+    const idx = ops.findIndex(o=>o.usuario===usuario)
+    if(idx<0){ alert('Operador não encontrado!'); return }
+    // Verifica permissão: supervisor só altera operadores
+    if(usuarioLogado.role==='supervisor' && ops[idx].role!=='operador'){ alert('Você não tem permissão para alterar esta senha.'); return }
+    ops[idx].senha = ns
+    saveOperadores(ops)
+    closePanel()
+    alert(`✅ Senha de "${nome}" alterada com sucesso!`)
+  }
+  foot.appendChild(saveBtn)
+  openPanel()
+}
+
+// ── Orientação individual para um operador ──
+function abrirOrientacaoOperador(usuario, nome) {
+  const ops = getOperadores()
+  const op = ops.find(o=>o.usuario===usuario)
+  document.getElementById('panel-title').textContent = '📋 Orientar Operador'
+  document.getElementById('panel-sub').textContent   = nome
+  document.getElementById('panel-body').innerHTML = `
+    <div style="background:#EFF6FF;border-radius:12px;padding:14px 16px;font-size:13px;color:#1E40AF;font-weight:600;margin-bottom:4px">
+      💡 Esta orientação ficará visível para o operador na seção "Orientações" do sistema.
+    </div>
+    <div class="fgrp"><label class="flbl">Orientação / Instrução</label>
+      <textarea class="ftxt" id="orient-txt" style="min-height:140px" placeholder="Ex: Priorize visitas às clínicas do centro essa semana. Foco em Dermatologia. Registre todas as visitas com horário...">${esc(op?.nota||'')}</textarea>
+    </div>
+  `
+  const foot = document.getElementById('panel-foot')
+  foot.innerHTML = ''
+  const cancelBtn = document.createElement('button'); cancelBtn.className='btn-o'; cancelBtn.textContent='Cancelar'; cancelBtn.onclick=closePanel
+  foot.appendChild(cancelBtn)
+  const saveBtn = document.createElement('button'); saveBtn.className='btn-green'; saveBtn.textContent='✓ Salvar Orientação'
+  saveBtn.onclick = () => {
+    const txt = document.getElementById('orient-txt').value.trim()
+    const ops2 = getOperadores()
+    const idx = ops2.findIndex(o=>o.usuario===usuario)
+    if(idx>=0) { ops2[idx].nota=txt; ops2[idx].notaAutor=usuarioLogado.nome; ops2[idx].notaData=hoje() }
+    saveOperadores(ops2)
+    closePanel()
+    renderOperadores()
+    atualizarContadorOrient()
+    alert(`✅ Orientação salva para ${nome}!`)
+  }
+  foot.appendChild(saveBtn)
+  openPanel()
+}
+
+// ══════════════════════════════════════════════════════
+// ORIENTAÇÕES (página global)
+// ══════════════════════════════════════════════════════
+function getOrientacoes() {
+  return JSON.parse(localStorage.getItem('crm-orientacoes') || '[]')
+}
+function saveOrientacoes(list) { localStorage.setItem('crm-orientacoes', JSON.stringify(list)) }
+
+function atualizarContadorOrient() {
+  const total = getOrientacoes().length
+  const el = document.getElementById('sb-orient-count')
+  if(el) el.textContent = total
+}
+
+function renderOrientacoes() {
+  const isAdmin = usuarioLogado?.role === 'admin'
+  const isSuperv = usuarioLogado?.role === 'supervisor'
+  const podeEscrever = isAdmin || isSuperv
+
+  document.getElementById('orient-page-sub').textContent = podeEscrever
+    ? 'Publique orientações e avisos para sua equipe'
+    : 'Orientações e avisos do seu supervisor'
+
+  // Botão nova orientação só para admin/supervisor
+  document.getElementById('orient-new-btn-wrap').style.display = podeEscrever ? '' : 'none'
+
+  const list = getOrientacoes().sort((a,b)=>b.data.localeCompare(a.data))
+  const el = document.getElementById('orient-list-wrap')
+
+  if(!list.length) {
+    el.innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--faint)">
+      <div style="font-size:42px;margin-bottom:12px">📋</div>
+      <div style="font-size:14px">Nenhuma orientação publicada ainda</div>
+      ${podeEscrever?`<div style="margin-top:16px"><button class="btn-new" style="background:linear-gradient(135deg,#166534,#16A34A);margin:auto" onclick="abrirFormOrient(null)">＋ Criar primeira orientação</button></div>`:''}
+    </div>`
+    return
+  }
+
+  el.innerHTML = list.map(o=>`
+    <div class="orient-card">
+      <div class="orient-card-hdr">
+        <div>
+          <span class="orient-card-user">🟢 ${esc(o.autor)}</span>
+          ${o.destino?`<span style="font-size:11px;background:#EFF6FF;color:var(--primary);padding:2px 8px;border-radius:99px;margin-left:8px;font-weight:700">Para: ${esc(o.destino)}</span>`:'<span style="font-size:11px;background:#DCFCE7;color:#166534;padding:2px 8px;border-radius:99px;margin-left:8px;font-weight:700">📢 Toda a equipe</span>'}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="orient-card-date">${fmt(o.data)}</span>
+          ${podeEscrever && (isAdmin || o.autorUsuario===usuarioLogado.usuario)?`
+            <button class="act-btn" onclick="abrirFormOrient('${o.id}')">✏️</button>
+            <button class="act-btn del" onclick="excluirOrient('${o.id}')">🗑</button>
+          `:''}
+        </div>
+      </div>
+      ${o.titulo?`<div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:8px">${esc(o.titulo)}</div>`:''}
+      <div class="orient-card-txt">${esc(o.texto)}</div>
+      ${o.prioridade==='alta'?`<div style="margin-top:10px"><span style="background:#FEF2F2;color:var(--danger);font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px">🔴 Alta Prioridade</span></div>`:''}
+      ${o.prioridade==='media'?`<div style="margin-top:10px"><span style="background:#FFFBEB;color:var(--warning);font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px">🟡 Prioridade Média</span></div>`:''}
+    </div>
+  `).join('')
+}
+
+function abrirFormOrient(id) {
+  const list = getOrientacoes()
+  const o = id ? list.find(x=>x.id===id) : null
+  const ops = getOperadores().filter(x=>x.role==='operador')
+
+  document.getElementById('panel-title').textContent = o ? 'Editar Orientação' : 'Nova Orientação'
+  document.getElementById('panel-sub').textContent   = o ? fmt(o.data) : 'Publicar para a equipe'
+  document.getElementById('panel-body').innerHTML = `
+    <input type="hidden" id="fo-id" value="${o?.id||''}">
+    <div class="fgrp"><label class="flbl">Título (opcional)</label>
+      <input class="finp" id="fo-titulo" placeholder="Ex: Foco da semana, Aviso importante..." value="${esc(o?.titulo||'')}">
+    </div>
+    <div class="fgrp"><label class="flbl">Mensagem / Orientação *</label>
+      <textarea class="ftxt" id="fo-texto" style="min-height:160px" placeholder="Escreva as orientações, metas, procedimentos ou avisos para a equipe...">${esc(o?.texto||'')}</textarea>
+    </div>
+    <div class="frow2">
+      <div class="fgrp"><label class="flbl">Destino</label>
+        <select class="fsel" id="fo-destino">
+          <option value="">📢 Toda a equipe</option>
+          ${ops.map(op=>`<option value="${esc(op.nome)}"${o?.destino===op.nome?' selected':''}>${esc(op.nome)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="fgrp"><label class="flbl">Prioridade</label>
+        <select class="fsel" id="fo-prio">
+          <option value="">Normal</option>
+          <option value="media"${o?.prioridade==='media'?' selected':''}>🟡 Média</option>
+          <option value="alta"${o?.prioridade==='alta'?' selected':''}>🔴 Alta</option>
+        </select>
+      </div>
+    </div>
+  `
+  const foot = document.getElementById('panel-foot')
+  foot.innerHTML=''
+  if(o){
+    const d=document.createElement('button'); d.className='btn-o btn-d'; d.textContent='🗑 Excluir'
+    d.onclick=()=>{ if(confirm('Excluir orientação?')){ excluirOrient(o.id); closePanel() } }
+    foot.appendChild(d)
+  }
+  const s=document.createElement('button'); s.className='btn-green'; s.textContent='✓ Publicar Orientação'
+  s.onclick=()=>{
+    const txt=document.getElementById('fo-texto').value.trim()
+    if(!txt){ alert('Escreva a orientação!'); return }
+    const item={
+      id: o?.id || Date.now().toString(),
+      titulo: document.getElementById('fo-titulo').value.trim(),
+      texto: txt,
+      destino: document.getElementById('fo-destino').value,
+      prioridade: document.getElementById('fo-prio').value,
+      autor: usuarioLogado.nome,
+      autorUsuario: usuarioLogado.usuario,
+      data: hoje()
+    }
+    let lst=getOrientacoes()
+    if(o){ lst=lst.map(x=>x.id===item.id?item:x) } else { lst.unshift(item) }
+    saveOrientacoes(lst)
+    closePanel()
+    renderOrientacoes()
+    atualizarContadorOrient()
+  }
+  foot.appendChild(s)
+  openPanel()
+}
+
+function excluirOrient(id) {
+  let lst=getOrientacoes().filter(x=>x.id!==id)
+  saveOrientacoes(lst)
+  renderOrientacoes()
+  atualizarContadorOrient()
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORTAR EXCEL
+// ══════════════════════════════════════════════════════
+function montarLinhas(lista) {
+  return lista.map(v=>{
+    const diaLabel=v.diaSemana?DIAS[DIAS_FULL.indexOf(v.diaSemana)]:''
+    const turnoLabel=v.turno?(TURNOS.find(t=>t.id===v.turno)?.label?.replace(/[^\w\s]/gi,'').trim()||''):''
+    return {
+      'Nome / Clínica':v.nome||'', 'Tipo':v.tipo||'', 'Especialidade':v.esp||'',
+      'CRM':v.crm||'', 'Telefone':v.tel||'', 'Endereço':v.end||'', 'Convênios':v.conv||'',
+      'Produto / Proposta':v.prod||'', 'Dia da Semana':diaLabel, 'Turno':turnoLabel,
+      'Horário':v.horario||'', 'Data da Visita':fmt(v.data), 'Próximo Retorno':fmt(v.pr),
+      'Status':ST[v.s]?.label||v.s||'', 'Observações':v.obs||'',
+    }
+  })
+}
+
+function exportarExcel(todos) {
+  const lista=todos?dados:getListaFiltrada()
+  if(!lista.length){ alert('Nenhum registro para exportar!'); return }
+  const wb=XLSX.utils.book_new()
+  const ws=XLSX.utils.json_to_sheet(montarLinhas(lista))
+  ws['!cols']=[{wch:30},{wch:14},{wch:18},{wch:14},{wch:16},{wch:30},{wch:22},{wch:28},{wch:12},{wch:10},{wch:10},{wch:14},{wch:14},{wch:14},{wch:40}]
+  XLSX.utils.book_append_sheet(wb,ws,'Visitas')
+  const now=new Date(), stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`
+  XLSX.writeFile(wb,`CRM_Visitas_${stamp}.xlsx`)
+}
+
+function exportarExcelAgenda() {
+  if(!dados.length){ alert('Nenhum registro!'); return }
+  const wb=XLSX.utils.book_new()
+  const orT={manha:0,tarde:1,noite:2,'':3}
+  DIAS.forEach((dia,i)=>{
+    const chave=DIAS_FULL[i]
+    const lista=dados.filter(v=>v.diaSemana===chave).sort((a,b)=>{
+      const ta=orT[a.turno]??3,tb=orT[b.turno]??3
+      if(ta!==tb) return ta-tb; return (a.horario||'').localeCompare(b.horario||'')
+    })
+    if(!lista.length) return
+    const ws=XLSX.utils.json_to_sheet(montarLinhas(lista))
+    ws['!cols']=[{wch:30},{wch:14},{wch:18},{wch:14},{wch:16},{wch:30},{wch:22},{wch:28},{wch:12},{wch:10},{wch:10},{wch:14},{wch:14},{wch:14},{wch:40}]
+    XLSX.utils.book_append_sheet(wb,ws,dia)
+  })
+  if(!wb.SheetNames.length){ alert('Nenhuma visita com dia cadastrado!'); return }
+  const now=new Date(), stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`
+  XLSX.writeFile(wb,`CRM_Agenda_${stamp}.xlsx`)
+}
+
+function exportarReativacao() {
+  if(!reatDados.length){ alert('Nenhum paciente cadastrado!'); return }
+  const rows=reatDados.map(r=>{
+    const cond=CONDICOES.find(c=>c.id===r.condicao)||CONDICOES[4]
+    const rs=REAT_STATUS.find(s=>s.id===r.statusReat)||REAT_STATUS[0]
+    return {
+      'Nome':r.nome||'', 'Telefone':r.telefone||'', 'E-mail':r.email||'',
+      'Médico / Clínica':r.medico||'', 'Condição':cond.label,
+      'Status Reativação':rs.label.replace(/[^\w\s]/gi,'').trim(),
+      'Canais':(r.canais||[]).map(c=>CANAIS.find(x=>x.id===c)?.label?.replace(/[^\w\s]/gi,'').trim()||c).join(', '),
+      'Oferta':r.oferta||'', 'Último Atend.':fmt(r.ultimoAtend), 'Último Contato':fmt(r.ultimoContato),
+      'Próx. Contato':fmt(r.proximoContato), 'Obs. Clínica':r.obsClin||'', 'Observações':r.obs||'',
+    }
+  })
+  const wb=XLSX.utils.book_new()
+  const ws=XLSX.utils.json_to_sheet(rows)
+  ws['!cols']=[{wch:28},{wch:16},{wch:26},{wch:22},{wch:14},{wch:18},{wch:22},{wch:24},{wch:14},{wch:14},{wch:14},{wch:30},{wch:30}]
+  XLSX.utils.book_append_sheet(wb,ws,'Reativação de Pacientes')
+  const now=new Date(), stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`
+  XLSX.writeFile(wb,`CRM_Reativacao_${stamp}.xlsx`)
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+updateDates()
+</script>
+</body>
+</html>
